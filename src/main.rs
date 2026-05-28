@@ -2,6 +2,7 @@ mod annotations;
 mod app;
 mod app_support;
 mod camera;
+mod codec_jpeg2000;
 mod custom;
 mod data;
 mod debug_log;
@@ -127,6 +128,9 @@ fn positional_args(args: &[String]) -> Vec<String> {
 }
 
 fn main() -> anyhow::Result<()> {
+    // Register the JPEG 2000 codec so zarrs can decode imagecodecs_jpeg2k chunks.
+    let _j2k_codec = codec_jpeg2000::register_jpeg2000_codec();
+
     let mut args = std::env::args().skip(1).collect::<Vec<_>>();
     let mut deep_link: Option<DeepLinkRequest> = None;
     let mut deep_link_arg: Option<String> = None;

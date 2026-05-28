@@ -43,6 +43,11 @@ muda = "0.17.1"
 tiff = "0.10"
 zip = "2"
 sysinfo = "0.37.2"
+zarrs_codec = "0.2"
+
+[build-dependencies]
+pkg-config = "0.3"
+cc = "1"
 
 [patch.crates-io]
 tiff = { path = "vendor/tiff" }
