@@ -2754,6 +2754,767 @@ mod rectangle_selection_tests {
 
         assert!(!object_intersects_rect_for_selection(&object, rect));
     }
+
+    // --- Overlapping objects ---
+
+    #[test]
+    fn overlapping_objects_both_selected_by_shared_region() {
+        let rect = egui::Rect::from_min_max(egui::pos2(4.0, 4.0), egui::pos2(6.0, 6.0));
+        let obj_a = object_with_polygons(vec![vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(5.0, 0.0),
+            egui::pos2(5.0, 10.0),
+            egui::pos2(0.0, 10.0),
+            egui::pos2(0.0, 0.0),
+        ]]);
+        let obj_b = object_with_polygons(vec![vec![
+            egui::pos2(3.0, 3.0),
+            egui::pos2(8.0, 3.0),
+            egui::pos2(8.0, 8.0),
+            egui::pos2(3.0, 8.0),
+            egui::pos2(3.0, 3.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&obj_a, rect));
+        assert!(object_intersects_rect_for_selection(&obj_b, rect));
+    }
+
+    #[test]
+    fn overlapping_objects_only_one_selected() {
+        let rect = egui::Rect::from_min_max(egui::pos2(6.0, 6.0), egui::pos2(7.0, 7.0));
+        let obj_a = object_with_polygons(vec![vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(5.0, 0.0),
+            egui::pos2(5.0, 5.0),
+            egui::pos2(0.0, 5.0),
+            egui::pos2(0.0, 0.0),
+        ]]);
+        let obj_b = object_with_polygons(vec![vec![
+            egui::pos2(3.0, 3.0),
+            egui::pos2(10.0, 3.0),
+            egui::pos2(10.0, 10.0),
+            egui::pos2(3.0, 10.0),
+            egui::pos2(3.0, 3.0),
+        ]]);
+
+        assert!(!object_intersects_rect_for_selection(&obj_a, rect));
+        assert!(object_intersects_rect_for_selection(&obj_b, rect));
+    }
+
+    #[test]
+    fn identical_overlapping_objects_both_selected() {
+        let rect = egui::Rect::from_min_max(egui::pos2(1.0, 1.0), egui::pos2(2.0, 2.0));
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(5.0, 0.0),
+            egui::pos2(5.0, 5.0),
+            egui::pos2(0.0, 5.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        let obj_a = object_with_polygons(vec![poly.clone()]);
+        let obj_b = object_with_polygons(vec![poly]);
+
+        assert!(object_intersects_rect_for_selection(&obj_a, rect));
+        assert!(object_intersects_rect_for_selection(&obj_b, rect));
+    }
+
+    #[test]
+    fn concentric_rings_outer_selected_inner_not() {
+        let rect = egui::Rect::from_min_max(egui::pos2(0.5, 0.5), egui::pos2(1.5, 1.5));
+        let outer = object_with_polygons(vec![vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(10.0, 10.0),
+            egui::pos2(0.0, 10.0),
+            egui::pos2(0.0, 0.0),
+        ]]);
+        let inner = object_with_polygons(vec![vec![
+            egui::pos2(3.0, 3.0),
+            egui::pos2(7.0, 3.0),
+            egui::pos2(7.0, 7.0),
+            egui::pos2(3.0, 7.0),
+            egui::pos2(3.0, 3.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&outer, rect));
+        assert!(!object_intersects_rect_for_selection(&inner, rect));
+    }
+
+    // --- Objects at the edge of the view ---
+
+    #[test]
+    fn object_exactly_on_view_boundary() {
+        let view = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(100.0, 100.0));
+        let on_left = object_with_polygons(vec![vec![
+            egui::pos2(0.0, 40.0),
+            egui::pos2(0.0, 60.0),
+            egui::pos2(5.0, 60.0),
+            egui::pos2(5.0, 40.0),
+            egui::pos2(0.0, 40.0),
+        ]]);
+        let on_right = object_with_polygons(vec![vec![
+            egui::pos2(95.0, 40.0),
+            egui::pos2(100.0, 40.0),
+            egui::pos2(100.0, 60.0),
+            egui::pos2(95.0, 60.0),
+            egui::pos2(95.0, 40.0),
+        ]]);
+        let on_top = object_with_polygons(vec![vec![
+            egui::pos2(40.0, 0.0),
+            egui::pos2(60.0, 0.0),
+            egui::pos2(60.0, 5.0),
+            egui::pos2(40.0, 5.0),
+            egui::pos2(40.0, 0.0),
+        ]]);
+        let on_bottom = object_with_polygons(vec![vec![
+            egui::pos2(40.0, 95.0),
+            egui::pos2(60.0, 95.0),
+            egui::pos2(60.0, 100.0),
+            egui::pos2(40.0, 100.0),
+            egui::pos2(40.0, 95.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&on_left, view));
+        assert!(object_intersects_rect_for_selection(&on_right, view));
+        assert!(object_intersects_rect_for_selection(&on_top, view));
+        assert!(object_intersects_rect_for_selection(&on_bottom, view));
+    }
+
+    #[test]
+    fn object_partially_outside_view() {
+        let view = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(100.0, 100.0));
+        let half_out = object_with_polygons(vec![vec![
+            egui::pos2(-10.0, 40.0),
+            egui::pos2(10.0, 40.0),
+            egui::pos2(10.0, 60.0),
+            egui::pos2(-10.0, 60.0),
+            egui::pos2(-10.0, 40.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&half_out, view));
+    }
+
+    #[test]
+    fn object_fully_outside_view() {
+        let view = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(100.0, 100.0));
+        let outside = object_with_polygons(vec![vec![
+            egui::pos2(200.0, 200.0),
+            egui::pos2(300.0, 200.0),
+            egui::pos2(300.0, 300.0),
+            egui::pos2(200.0, 300.0),
+            egui::pos2(200.0, 200.0),
+        ]]);
+
+        assert!(!object_intersects_rect_for_selection(&outside, view));
+    }
+
+    #[test]
+    fn object_at_corner_of_view() {
+        let view = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(100.0, 100.0));
+        let at_corner = object_with_polygons(vec![vec![
+            egui::pos2(-5.0, -5.0),
+            egui::pos2(5.0, -5.0),
+            egui::pos2(5.0, 5.0),
+            egui::pos2(-5.0, 5.0),
+            egui::pos2(-5.0, -5.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&at_corner, view));
+    }
+
+    #[test]
+    fn point_object_exactly_on_view_edge() {
+        let view = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(100.0, 100.0));
+        let on_edge = point_object(egui::pos2(0.0, 50.0), egui::pos2(0.0, 50.0));
+        let on_corner = point_object(egui::pos2(100.0, 100.0), egui::pos2(100.0, 100.0));
+        let just_outside = point_object(egui::pos2(100.1, 50.0), egui::pos2(100.1, 50.0));
+
+        assert!(object_intersects_rect_for_selection(&on_edge, view));
+        assert!(object_intersects_rect_for_selection(&on_corner, view));
+        assert!(!object_intersects_rect_for_selection(&just_outside, view));
+    }
+
+    #[test]
+    fn object_spanning_entire_view() {
+        let view = egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(20.0, 20.0));
+        let big = object_with_polygons(vec![vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(100.0, 0.0),
+            egui::pos2(100.0, 100.0),
+            egui::pos2(0.0, 100.0),
+            egui::pos2(0.0, 0.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&big, view));
+    }
+
+    #[test]
+    fn object_just_touching_view_edge_with_single_edge() {
+        let view = egui::Rect::from_min_max(egui::pos2(10.0, 0.0), egui::pos2(20.0, 10.0));
+        let touching = object_with_polygons(vec![vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(10.0, 10.0),
+            egui::pos2(0.0, 10.0),
+            egui::pos2(0.0, 0.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&touching, view));
+    }
+
+    // --- Very small objects ---
+
+    #[test]
+    fn tiny_object_inside_rect() {
+        let rect = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(100.0, 100.0));
+        let tiny = object_with_polygons(vec![vec![
+            egui::pos2(50.0, 50.0),
+            egui::pos2(50.001, 50.0),
+            egui::pos2(50.001, 50.001),
+            egui::pos2(50.0, 50.001),
+            egui::pos2(50.0, 50.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&tiny, rect));
+    }
+
+    #[test]
+    fn tiny_object_outside_rect() {
+        let rect = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(10.0, 10.0));
+        let tiny = object_with_polygons(vec![vec![
+            egui::pos2(50.0, 50.0),
+            egui::pos2(50.001, 50.0),
+            egui::pos2(50.001, 50.001),
+            egui::pos2(50.0, 50.001),
+            egui::pos2(50.0, 50.0),
+        ]]);
+
+        assert!(!object_intersects_rect_for_selection(&tiny, rect));
+    }
+
+    #[test]
+    fn sub_pixel_object_selected_by_encompassing_rect() {
+        let rect = egui::Rect::from_min_max(egui::pos2(49.0, 49.0), egui::pos2(51.0, 51.0));
+        let sub_px = object_with_polygons(vec![vec![
+            egui::pos2(50.0, 50.0),
+            egui::pos2(50.0001, 50.0),
+            egui::pos2(50.0001, 50.0001),
+            egui::pos2(50.0, 50.0001),
+            egui::pos2(50.0, 50.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&sub_px, rect));
+    }
+
+    // --- Very large objects ---
+
+    #[test]
+    fn very_large_object_selected_by_small_interior_rect() {
+        let rect = egui::Rect::from_min_max(egui::pos2(500.0, 500.0), egui::pos2(501.0, 501.0));
+        let huge = object_with_polygons(vec![vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(100_000.0, 0.0),
+            egui::pos2(100_000.0, 100_000.0),
+            egui::pos2(0.0, 100_000.0),
+            egui::pos2(0.0, 0.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&huge, rect));
+    }
+
+    #[test]
+    fn very_large_object_with_large_coordinates() {
+        let rect = egui::Rect::from_min_max(
+            egui::pos2(1e6, 1e6),
+            egui::pos2(1e6 + 100.0, 1e6 + 100.0),
+        );
+        let obj = object_with_polygons(vec![vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(2e6, 0.0),
+            egui::pos2(2e6, 2e6),
+            egui::pos2(0.0, 2e6),
+            egui::pos2(0.0, 0.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&obj, rect));
+    }
+
+    #[test]
+    fn very_large_rect_selects_small_object() {
+        let rect = egui::Rect::from_min_max(egui::pos2(-1e6, -1e6), egui::pos2(1e6, 1e6));
+        let small = object_with_polygons(vec![vec![
+            egui::pos2(1.0, 1.0),
+            egui::pos2(2.0, 1.0),
+            egui::pos2(2.0, 2.0),
+            egui::pos2(1.0, 2.0),
+            egui::pos2(1.0, 1.0),
+        ]]);
+
+        assert!(object_intersects_rect_for_selection(&small, rect));
+    }
+
+    // --- Degenerate geometry ---
+
+    #[test]
+    fn degenerate_polygon_with_fewer_than_three_points_falls_back_to_centroid() {
+        let rect = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(100.0, 100.0));
+        // The helper sets centroid_world to (1000, 1000), which is outside rect.
+        // Polygons with < 3 points are skipped, and since no valid polygon was
+        // tested the function falls through to centroid-based selection.
+        let line_obj = object_with_polygons(vec![vec![
+            egui::pos2(5.0, 5.0),
+            egui::pos2(10.0, 10.0),
+        ]]);
+        assert!(!object_intersects_rect_for_selection(&line_obj, rect));
+    }
+
+    #[test]
+    fn degenerate_polygon_bbox_blocks_early_when_outside_rect() {
+        // Even though centroid_world is (1000, 1000), the bbox is computed
+        // from the polygon points (5,5)-(10,10), which doesn't intersect
+        // the selection rect. The early bbox check rejects before centroid
+        // fallback is reached.
+        let rect = egui::Rect::from_min_max(egui::pos2(990.0, 990.0), egui::pos2(1010.0, 1010.0));
+        let line_obj = object_with_polygons(vec![vec![
+            egui::pos2(5.0, 5.0),
+            egui::pos2(10.0, 10.0),
+        ]]);
+        assert!(!object_intersects_rect_for_selection(&line_obj, rect));
+    }
+
+    #[test]
+    fn empty_polygon_falls_back_to_centroid() {
+        let rect = egui::Rect::from_min_max(egui::pos2(990.0, 990.0), egui::pos2(1010.0, 1010.0));
+        let empty_obj = object_with_polygons(Vec::new());
+
+        assert!(object_intersects_rect_for_selection(&empty_obj, rect));
+    }
+
+    #[test]
+    fn multi_polygon_object_selected_via_second_polygon() {
+        let rect = egui::Rect::from_min_max(egui::pos2(50.0, 50.0), egui::pos2(60.0, 60.0));
+        let multi = object_with_polygons(vec![
+            vec![
+                egui::pos2(0.0, 0.0),
+                egui::pos2(10.0, 0.0),
+                egui::pos2(10.0, 10.0),
+                egui::pos2(0.0, 10.0),
+                egui::pos2(0.0, 0.0),
+            ],
+            vec![
+                egui::pos2(45.0, 45.0),
+                egui::pos2(65.0, 45.0),
+                egui::pos2(65.0, 65.0),
+                egui::pos2(45.0, 65.0),
+                egui::pos2(45.0, 45.0),
+            ],
+        ]);
+
+        assert!(object_intersects_rect_for_selection(&multi, rect));
+    }
+}
+
+#[cfg(test)]
+mod geometry_edge_case_tests {
+    use super::*;
+
+    // --- point_in_polygon edge cases ---
+
+    #[test]
+    fn point_on_polygon_vertex() {
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(10.0, 10.0),
+            egui::pos2(0.0, 10.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        assert!(point_in_polygon_or_on_edge(egui::pos2(0.0, 0.0), &poly));
+    }
+
+    #[test]
+    fn point_on_polygon_edge() {
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(10.0, 10.0),
+            egui::pos2(0.0, 10.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        assert!(point_in_polygon_or_on_edge(egui::pos2(5.0, 0.0), &poly));
+    }
+
+    #[test]
+    fn point_outside_polygon() {
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(10.0, 10.0),
+            egui::pos2(0.0, 10.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        assert!(!point_in_polygon(egui::pos2(20.0, 20.0), &poly));
+    }
+
+    #[test]
+    fn point_in_polygon_degenerate_line() {
+        let line = vec![egui::pos2(0.0, 0.0), egui::pos2(10.0, 10.0)];
+        assert!(!point_in_polygon(egui::pos2(5.0, 5.0), &line));
+    }
+
+    #[test]
+    fn point_in_polygon_empty() {
+        let empty: Vec<egui::Pos2> = vec![];
+        assert!(!point_in_polygon(egui::pos2(0.0, 0.0), &empty));
+    }
+
+    // --- polygon_area_and_centroid edge cases ---
+
+    #[test]
+    fn area_centroid_unit_square() {
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(1.0, 0.0),
+            egui::pos2(1.0, 1.0),
+            egui::pos2(0.0, 1.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        let (area, centroid) = polygon_area_and_centroid(&poly).unwrap();
+        assert!((area - 1.0).abs() < 1e-4);
+        assert!((centroid.x - 0.5).abs() < 1e-4);
+        assert!((centroid.y - 0.5).abs() < 1e-4);
+    }
+
+    #[test]
+    fn area_centroid_very_large_polygon() {
+        let s = 100_000.0f32;
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(s, 0.0),
+            egui::pos2(s, s),
+            egui::pos2(0.0, s),
+            egui::pos2(0.0, 0.0),
+        ];
+        let (area, centroid) = polygon_area_and_centroid(&poly).unwrap();
+        assert!((area - s * s).abs() / (s * s) < 1e-4);
+        assert!((centroid.x - s / 2.0).abs() / s < 1e-4);
+        assert!((centroid.y - s / 2.0).abs() / s < 1e-4);
+    }
+
+    #[test]
+    fn area_centroid_very_small_polygon() {
+        let s = 0.001f32;
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(s, 0.0),
+            egui::pos2(s, s),
+            egui::pos2(0.0, s),
+            egui::pos2(0.0, 0.0),
+        ];
+        let result = polygon_area_and_centroid(&poly);
+        // area = 1e-6, right at the threshold; the function accepts it
+        assert!(result.is_some());
+        let (area, centroid) = result.unwrap();
+        assert!(area < 1e-3);
+        assert!((centroid.x - s / 2.0).abs() < s);
+        assert!((centroid.y - s / 2.0).abs() < s);
+    }
+
+    #[test]
+    fn area_centroid_degenerate_zero_area() {
+        // A collinear "polygon" has zero area and should return None
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(20.0, 0.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        assert!(polygon_area_and_centroid(&poly).is_none());
+    }
+
+    #[test]
+    fn area_centroid_degenerate_polygon() {
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        assert!(polygon_area_and_centroid(&poly).is_none());
+    }
+
+    // --- summarize_geometry edge cases ---
+
+    #[test]
+    fn summarize_geometry_empty() {
+        let result = summarize_geometry(&[]);
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn summarize_geometry_single_large_polygon() {
+        let poly = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(1000.0, 0.0),
+            egui::pos2(1000.0, 1000.0),
+            egui::pos2(0.0, 1000.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        let (bbox, area, perimeter, centroid) = summarize_geometry(&[poly]).unwrap();
+        assert!((bbox.width() - 1000.0).abs() < 1e-2);
+        assert!((bbox.height() - 1000.0).abs() < 1e-2);
+        assert!((area - 1_000_000.0).abs() < 1.0);
+        assert!((perimeter - 4000.0).abs() < 1.0);
+        assert!((centroid.x - 500.0).abs() < 1.0);
+        assert!((centroid.y - 500.0).abs() < 1.0);
+    }
+
+    #[test]
+    fn summarize_geometry_degenerate_short_polygon() {
+        let poly = vec![egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)];
+        let result = summarize_geometry(&[poly]);
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn summarize_geometry_with_all_nan_points() {
+        let poly = vec![
+            egui::pos2(f32::NAN, 0.0),
+            egui::pos2(0.0, f32::NAN),
+            egui::pos2(f32::NAN, f32::NAN),
+            egui::pos2(f32::NAN, f32::NAN),
+        ];
+        let result = summarize_geometry(&[poly]);
+        assert!(result.is_none());
+    }
+
+    #[test]
+    fn summarize_geometry_mixed_nan_and_valid_points() {
+        // One valid point among NaNs — the polygon is too short for area,
+        // but the valid point still contributes to the bounding box.
+        let poly = vec![
+            egui::pos2(f32::NAN, 0.0),
+            egui::pos2(0.0, f32::NAN),
+            egui::pos2(f32::NAN, f32::NAN),
+            egui::pos2(5.0, 5.0),
+        ];
+        let result = summarize_geometry(&[poly]);
+        assert!(result.is_some());
+        let (bbox, area, _perimeter, _centroid) = result.unwrap();
+        assert!((bbox.min.x - 5.0).abs() < 1e-4);
+        assert!(area < 1e-4);
+    }
+
+    #[test]
+    fn summarize_geometry_multiple_polygons() {
+        let poly_a = vec![
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(10.0, 10.0),
+            egui::pos2(0.0, 10.0),
+            egui::pos2(0.0, 0.0),
+        ];
+        let poly_b = vec![
+            egui::pos2(20.0, 20.0),
+            egui::pos2(30.0, 20.0),
+            egui::pos2(30.0, 30.0),
+            egui::pos2(20.0, 30.0),
+            egui::pos2(20.0, 30.0),
+        ];
+        let (bbox, area, _perimeter, _centroid) = summarize_geometry(&[poly_a, poly_b]).unwrap();
+        assert!((bbox.min.x - 0.0).abs() < 1e-4);
+        assert!((bbox.min.y - 0.0).abs() < 1e-4);
+        assert!((bbox.max.x - 30.0).abs() < 1e-4);
+        assert!((bbox.max.y - 30.0).abs() < 1e-4);
+        assert!(area > 100.0);
+    }
+
+    // --- segments_intersect_inclusive edge cases ---
+
+    #[test]
+    fn collinear_overlapping_segments() {
+        assert!(segments_intersect_inclusive(
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(5.0, 0.0),
+            egui::pos2(15.0, 0.0),
+        ));
+    }
+
+    #[test]
+    fn collinear_non_overlapping_segments() {
+        assert!(!segments_intersect_inclusive(
+            egui::pos2(0.0, 0.0),
+            egui::pos2(5.0, 0.0),
+            egui::pos2(6.0, 0.0),
+            egui::pos2(10.0, 0.0),
+        ));
+    }
+
+    #[test]
+    fn segments_touching_at_endpoint() {
+        assert!(segments_intersect_inclusive(
+            egui::pos2(0.0, 0.0),
+            egui::pos2(5.0, 5.0),
+            egui::pos2(5.0, 5.0),
+            egui::pos2(10.0, 0.0),
+        ));
+    }
+
+    #[test]
+    fn parallel_non_intersecting_segments() {
+        assert!(!segments_intersect_inclusive(
+            egui::pos2(0.0, 0.0),
+            egui::pos2(10.0, 0.0),
+            egui::pos2(0.0, 1.0),
+            egui::pos2(10.0, 1.0),
+        ));
+    }
+
+    // --- rects_intersect_inclusive edge cases ---
+
+    #[test]
+    fn rects_touching_at_edge() {
+        let a = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(10.0, 10.0));
+        let b = egui::Rect::from_min_max(egui::pos2(10.0, 0.0), egui::pos2(20.0, 10.0));
+        assert!(rects_intersect_inclusive(a, b));
+    }
+
+    #[test]
+    fn rects_touching_at_corner() {
+        let a = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(10.0, 10.0));
+        let b = egui::Rect::from_min_max(egui::pos2(10.0, 10.0), egui::pos2(20.0, 20.0));
+        assert!(rects_intersect_inclusive(a, b));
+    }
+
+    #[test]
+    fn rects_separated_by_gap() {
+        let a = egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(10.0, 10.0));
+        let b = egui::Rect::from_min_max(egui::pos2(11.0, 11.0), egui::pos2(20.0, 20.0));
+        assert!(!rects_intersect_inclusive(a, b));
+    }
+
+    // --- property_scalar_value edge cases ---
+
+    #[test]
+    fn scalar_value_null() {
+        assert!(property_scalar_value(&serde_json::Value::Null).is_none());
+    }
+
+    #[test]
+    fn scalar_value_empty_string() {
+        assert!(property_scalar_value(&serde_json::json!("")).is_none());
+    }
+
+    #[test]
+    fn scalar_value_whitespace_string() {
+        assert!(property_scalar_value(&serde_json::json!("   ")).is_none());
+    }
+
+    #[test]
+    fn scalar_value_string_with_padding() {
+        let result = property_scalar_value(&serde_json::json!("  hello  "));
+        assert_eq!(result, Some("hello".to_string()));
+    }
+
+    #[test]
+    fn scalar_value_bool() {
+        assert_eq!(
+            property_scalar_value(&serde_json::json!(true)),
+            Some("true".to_string())
+        );
+    }
+
+    #[test]
+    fn scalar_value_number() {
+        assert_eq!(
+            property_scalar_value(&serde_json::json!(42)),
+            Some("42".to_string())
+        );
+    }
+
+    #[test]
+    fn scalar_value_array() {
+        assert!(property_scalar_value(&serde_json::json!([1, 2, 3])).is_none());
+    }
+
+    #[test]
+    fn scalar_value_object() {
+        assert!(property_scalar_value(&serde_json::json!({"a": 1})).is_none());
+    }
+
+    // --- hashed_color_rgb determinism ---
+
+    #[test]
+    fn hashed_color_deterministic() {
+        let a = hashed_color_rgb("cell_type", "T-cell");
+        let b = hashed_color_rgb("cell_type", "T-cell");
+        assert_eq!(a, b);
+    }
+
+    #[test]
+    fn hashed_color_differs_for_different_labels() {
+        let a = hashed_color_rgb("cell_type", "T-cell");
+        let b = hashed_color_rgb("cell_type", "B-cell");
+        assert_ne!(a, b);
+    }
+
+    #[test]
+    fn hashed_color_differs_for_different_keys() {
+        let a = hashed_color_rgb("cell_type", "label");
+        let b = hashed_color_rgb("cluster", "label");
+        assert_ne!(a, b);
+    }
+
+    // --- discover helpers edge cases ---
+
+    #[test]
+    fn discover_property_keys_empty() {
+        let objs: Vec<GeoJsonObjectFeature> = vec![];
+        assert!(discover_property_keys(&objs).is_empty());
+    }
+
+    #[test]
+    fn discover_scalar_property_keys_skips_nested() {
+        let mut props = serde_json::Map::new();
+        props.insert("name".to_string(), serde_json::json!("foo"));
+        props.insert("nested".to_string(), serde_json::json!({"a": 1}));
+        let obj = ObjectFeature {
+            id: "1".to_string(),
+            polygons_world: vec![],
+            point_position_world: None,
+            bbox_world: egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+            area_px: 0.0,
+            perimeter_px: 0.0,
+            centroid_world: egui::pos2(0.5, 0.5),
+            inline_properties: props,
+            source_row_index: None,
+        };
+        let keys = discover_scalar_property_keys(&[obj]);
+        assert!(keys.contains(&"name".to_string()));
+        assert!(!keys.contains(&"nested".to_string()));
+    }
+
+    #[test]
+    fn discover_categorical_keys_overflows_above_24() {
+        let mut objs = Vec::new();
+        for i in 0..30 {
+            let mut props = serde_json::Map::new();
+            props.insert("cat".to_string(), serde_json::json!(format!("val_{i}")));
+            objs.push(ObjectFeature {
+                id: i.to_string(),
+                polygons_world: vec![],
+                point_position_world: None,
+                bbox_world: egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
+                area_px: 0.0,
+                perimeter_px: 0.0,
+                centroid_world: egui::pos2(0.5, 0.5),
+                inline_properties: props,
+                source_row_index: None,
+            });
+        }
+        let keys = discover_categorical_color_keys(&objs);
+        assert!(!keys.contains(&"cat".to_string()));
+    }
 }
 
 pub(super) fn build_render_lods(
